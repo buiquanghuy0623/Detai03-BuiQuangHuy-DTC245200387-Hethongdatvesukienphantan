@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: noton-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-noton_tickets}
+      POSTGRES_USER: ${POSTGRES_USER:-noton_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-noton_secret_pass}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-noton_user} -d ${POSTGRES_DB:-noton_tickets}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - noton-network
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: noton-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-noton_mq}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-noton_mq_pass}
+    ports:
+      - "${RABBITMQ_AMQP_PORT:-5672}:5672"
+      - "${RABBITMQ_MGMT_PORT:-15672}:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - noton-network
+    restart: unless-stopped
+
+networks:
+  noton-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+
